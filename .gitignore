@@ -1,0 +1,6 @@
+# Signing secrets and build outputs must never be committed.
+*.keystore
+.ks-pass
+*.apk
+work/
+.DS_Store

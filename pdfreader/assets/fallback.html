@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=3, user-scalable=yes">
+<title>Просмотр PDF</title>
+<style>
+*{box-sizing:border-box}
+html{scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
+body{font-family:sans-serif;margin:0;background:#2b2b2e;color:#f5f5f5}
+#bar{position:fixed;top:0;left:0;right:0;height:52px;background:#1f1f22;display:flex;align-items:center;gap:6px;padding:0 8px;z-index:10}
+#bar button{background:#3a3a3f;color:#f5f5f5;border:0;border-radius:10px;min-width:42px;height:42px;font-size:19px;padding:0 10px}
+#bar .title{flex:1;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .pgnum{font-size:14px;color:#c9c9c9;white-space:nowrap;padding:0 2px}
+#pages{padding:60px 0 24px;margin:0 auto}
+#pages img{display:block;width:100%;background:#fff;margin:0 auto 10px;min-height:120px}
+.msg{padding:90px 24px 24px;text-align:center;font-size:16px;line-height:1.5;color:#e8e8e8}
+</style></head><body>
+<div id="bar">
+  <button onclick="goBack()">‹</button>
+  <span class="title" id="docTitle">Документ</span>
+  <span class="pgnum" id="pgNum"></span>
+  <button onclick="shareDoc()" title="Отправить" aria-label="Отправить">⤴</button>
+  <button onclick="zoomStep(-1)">−</button>
+  <button onclick="zoomStep(1)">+</button>
+</div>
+<div id="pages"></div>
+<div class="msg" id="msg" style="display:none"></div>
+<script>
+var zooms = [1, 1.5, 2, 2.5, 3];
+var zi = 0;
+var totalPages = 0;
+function goBack(){
+  try { Android.goHome(); } catch(e) { history.back(); }
+}
+function shareDoc(){
+  try { Android.shareCurrentPdf(); } catch(e) {}
+}
+function zoomStep(d){
+  zi += d;
+  if(zi < 0) zi = 0;
+  if(zi > zooms.length - 1) zi = zooms.length - 1;
+  var p = document.getElementById('pages');
+  p.style.width = (zooms[zi] * 100) + '%';
+}
+function showError(text){
+  var m = document.getElementById('msg');
+  m.textContent = text;
+  m.style.display = 'block';
+}
+function imgWidth(){
+  var dpr = window.devicePixelRatio || 1;
+  var w = Math.round(window.innerWidth * dpr);
+  if(w < 800) w = 800;
+  if(w > 1600) w = 1600;
+  return w;
+}
+function setCurrent(n){
+  document.getElementById('pgNum').textContent = totalPages ? (n + ' / ' + totalPages) : '';
+}
+function build(info){
+  totalPages = info.pages || 0;
+  if(info.name) document.getElementById('docTitle').textContent = info.name;
+  if(!totalPages){
+    showError('Не удалось прочитать этот файл.\nВозможно, файл повреждён или защищён паролем.');
+    return;
+  }
+  setCurrent(1);
+  var W = imgWidth();
+  var holder = document.getElementById('pages');
+  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      var img = en.target;
+      if(en.isIntersecting){
+        if(img.dataset.src){ img.src = img.dataset.src; img.removeAttribute('data-src'); }
+        setCurrent(+img.dataset.n);
+      }
+    });
+  }, {rootMargin:'600px 0px'}) : null;
+  for(var i = 1; i <= totalPages; i++){
+    var img = document.createElement('img');
+    img.alt = 'Страница ' + i;
+    img.dataset.n = i;
+    img.dataset.src = '/pageimg?n=' + i + '&w=' + W + '&v=1';
+    holder.appendChild(img);
+    if(io) io.observe(img); else img.src = img.dataset.src;
+  }
+}
+fetch('/docinfo?v=' + Date.now()).then(function(r){ return r.json(); }).then(build).catch(function(){
+  showError('Не удалось прочитать этот файл.\nВозможно, файл повреждён или защищён паролем.');
+});
+</script>
+</body></html>

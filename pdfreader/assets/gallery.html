@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Галерея PDF</title>
+<style>
+*{box-sizing:border-box}
+html{scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
+body{font-family:sans-serif;margin:0;background:#fff;color:#222}
+body.dark{background:#0f0f0f;color:#f5f5f5}
+body.dark .nm, body.dark .mt, body.dark h2.date{color:#f0f0f0}
+header{position:sticky;top:0;background:#dc2626;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;z-index:5}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+header button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:10px;padding:0;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
+header button svg{width:26px;height:26px;display:block}
+header button.wide{width:auto;padding:0 14px;font-size:15px;font-weight:600;gap:6px}
+header button.wide svg{width:21px;height:21px}
+#settingsBtn{position:relative}
+#settingsBtn .upd-dot{display:none;position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+body.has-update #settingsBtn .upd-dot{display:block}
+#upd-ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}
+#upd-box{background:#fff;color:#222;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+body.dark #upd-box{background:#242424;color:#f5f5f5}
+#upd-box h3{margin:0 36px 10px 0;font-size:18px}
+#upd-box p{margin:0 0 12px;line-height:1.45}
+#upd-box .muted{color:#777}
+body.dark #upd-box .muted{color:#bdbdbd}
+#upd-box .upd-main{display:block;width:100%;border:0;background:#16a34a;color:#fff;font-weight:700;font-size:16px;padding:12px;border-radius:10px;margin:0 0 8px}
+#upd-box .upd-alt{display:block;width:100%;border:1px solid #ccc;background:none;color:inherit;font-size:15px;padding:10px;border-radius:10px}
+body.dark #upd-box .upd-alt{border-color:#555}
+#upd-x{position:absolute;top:12px;right:12px;border:0;background:rgba(127,127,127,.18);color:inherit;border-radius:50%;width:32px;height:32px;font-size:18px}
+#upd-box .upd-wrap{position:relative}
+#upd-barwrap{background:rgba(127,127,127,.25);border-radius:8px;height:14px;overflow:hidden;margin-bottom:8px}
+#upd-bar{background:#16a34a;height:100%;width:0}
+#body{padding:10px 12px 84px}
+h2.date{font-size:16px;font-weight:600;margin:18px 2px 8px;color:#333;display:flex;justify-content:space-between;align-items:center}
+h2.date:first-child{margin-top:6px}
+body.dark h2.date{color:#f5f5f5}
+.selallrow{display:flex;justify-content:flex-end;margin:4px 2px 8px}
+.selall{font-size:13px;color:#2563eb;background:#eef4ff;border:1px solid #c7dbff;border-radius:20px;padding:5px 12px}
+body.dark .selall{color:#8ab4ff;background:#1e2a44;border-color:#33456b}
+body:not(.selecting) .selallrow, body:not(.selecting) .selall{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.card{border:1px solid #eee;border-radius:10px;overflow:hidden;position:relative;background:#fff}
+body.dark .card{background:#242424;border-color:#3d3d3d}
+.card img{width:100%;height:150px;object-fit:cover;display:block;background:#f4f4f4}
+body.dark .card img{background:#2a2a2a}
+.card .nm{font-size:13px;font-weight:600;padding:6px 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{font-size:11px;font-weight:500;color:#888;padding:0 6px 6px}
+body.dark .card .mt{color:#c9c9c9}
+#searchRow{display:none;margin:4px 2px 10px}
+#searchRow.on{display:flex;gap:8px}
+#searchRow input{flex:1;padding:10px 12px;font-size:16px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#222}
+body.dark #searchRow input{background:#1e1e1e;border-color:#444;color:#e8e8e8}
+#searchRow button{border:1px solid #ddd;background:#fff;border-radius:10px;padding:0 14px;font-size:16px;color:#222}
+body.dark #searchRow button{background:#1e1e1e;border-color:#444;color:#e8e8e8}
+.card .dots{position:absolute;top:4px;right:4px;background:rgba(255,255,255,.9);border:0;border-radius:50%;width:30px;height:30px;font-size:18px}
+.card .chk{display:none;position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #999;color:#fff;font-size:16px;line-height:24px;text-align:center;z-index:2}
+body.selecting .card .chk{display:block}
+.card.sel{border:2px solid #2563eb}
+.card.sel .chk{background:#2563eb;border-color:#2563eb}
+body.selecting .card .dots{display:none}
+.album .chk{display:none;position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #999;color:#fff;font-size:16px;line-height:24px;text-align:center;z-index:2}
+body.selecting .album .chk{display:block}
+.album.sel{border:2px solid #2563eb}
+.album.sel .chk{background:#2563eb;border-color:#2563eb}
+body.selecting .album .dots{display:none}
+.exrow{display:flex;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #eee;position:relative}
+body.dark .exrow{border-color:#333}
+.exrow .chk{display:none;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #999;color:#fff;font-size:16px;line-height:24px;text-align:center}
+body.selecting .exrow .chk{display:block}
+.exrow.sel{background:#eef4ff}
+body.dark .exrow.sel{background:#1e2a44}
+.exrow.sel .chk{background:#2563eb;border-color:#2563eb}
+.exrow .ic{font-size:22px}
+.exrow .tx{flex:1;min-width:0}
+.exrow .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exrow .pt{font-size:12px;color:#888;word-break:break-all}
+body.dark .exrow .pt{color:#c9c9c9}
+.exrow .ret{border:1px solid #2563eb;color:#2563eb;background:none;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+body.dark .exrow .ret{color:#8ab4ff;border-color:#33456b}
+.albums{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.album{border:1px solid #eee;border-radius:12px;overflow:hidden;position:relative;background:#fff}
+body.dark .album{background:#242424;border-color:#3d3d3d}
+.album img{width:100%;height:140px;object-fit:cover;display:block;background:#f4f4f4}
+body.dark .album img{background:#2a2a2a}
+.album .nm{font-size:15px;font-weight:600;padding:8px 8px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album .mt{font-size:12px;font-weight:500;color:#888;padding:0 8px 8px}
+body.dark .album .mt{color:#c9c9c9}
+.info{line-height:1.9;font-size:15px;font-weight:500}
+.info .k{color:#888}
+body.dark .info .k{color:#c9c9c9}
+.info .v{word-break:break-all}
+#fastbar{position:fixed;right:2px;top:120px;bottom:120px;width:26px;z-index:7;display:none;touch-action:none}
+#fastbar .track{position:absolute;right:8px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(0,0,0,.18)}
+body.dark #fastbar .track{background:rgba(255,255,255,.25)}
+#fastbar .thumb{position:absolute;right:5px;width:12px;border-radius:6px;background:rgba(0,0,0,.4);min-height:28px}
+body.dark #fastbar .thumb{background:rgba(255,255,255,.5)}
+#fastBubble{position:fixed;right:34px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.75);color:#fff;border-radius:20px;padding:8px 16px;font-size:15px;z-index:8;display:none;white-space:nowrap}
+.album .dots{position:absolute;top:4px;right:4px;background:rgba(255,255,255,.9);border:0;border-radius:50%;width:30px;height:30px;font-size:18px}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;padding:8px 12px 24px;display:none;z-index:10;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+body.dark #sheet{background:#242424;border-color:#3d3d3d;color:#f5f5f5}
+body.dark #picker .box{background:#242424;color:#f5f5f5}
+body.dark #tabs{background:#242424;border-color:#3d3d3d}
+body.dark #tabs button{color:#bdbdbd}
+body.dark #tabs button.active{color:#ff6b5e}
+body.dark #actionbar{background:#242424;border-color:#3d3d3d}
+body.dark #actionbar button{color:#f5f5f5}
+body.dark #searchRow input{background:#242424;border-color:#3d3d3d;color:#f5f5f5}
+body.dark #searchRow button{background:#242424;border-color:#3d3d3d;color:#f5f5f5}
+body.dark .center{color:#bdbdbd}
+#sheet h3{margin:6px 0 10px;font-size:15px;font-weight:600;word-break:break-all}
+#sheet button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f0f0f0;padding:14px 4px;font-size:16px;font-weight:500;color:#222}
+body.dark #sheet button{color:#f5f5f5;border-color:#3d3d3d}
+#sheet button.danger{color:#dc2626}
+#picker{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.5);display:none;z-index:11}
+#picker .box{background:#fff;margin:60px 16px;border-radius:12px;padding:12px;max-height:70%;overflow:auto}
+#picker .box h3{margin:4px 0 10px}
+#picker .box .row{padding:10px 4px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #eee}
+#tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:6}
+#tabs button{flex:1;background:none;border:0;padding:10px 4px 12px;font-size:14px;color:#888}
+#tabs button .ic{display:block;font-size:22px}
+#tabs button.active{color:#dc2626;font-weight:bold}
+body.selecting #tabs{display:none}
+body.selecting #refreshBtn, body.selecting #newFolderBtn{display:none}
+#actionbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;display:none;z-index:6}
+body.selecting #actionbar{display:flex}
+#actionbar button{flex:1;background:none;border:0;padding:12px 4px 14px;font-size:13px;color:#222}
+#actionbar button.danger{color:#dc2626}
+#actionbar button.rest{display:none}
+body.selfolders #actionbar button{display:none}
+body.selfolders #actionbar button.excl{display:block}
+body.selexcluded #actionbar button{display:none}
+body.selexcluded #actionbar button.rest{display:block}
+.center{text-align:center;color:#888;padding:40px 10px;line-height:1.6}
+.bigbtn{display:block;width:100%;padding:16px;margin:12px 0;font-size:18px;border:0;border-radius:10px;background:#dc2626;color:#fff}
+</style></head><body>
+<header>
+  <button id="backBtn" onclick="goBack()" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 id="title">Все PDF</h1>
+  <button id="searchBtn" title="Поиск" onclick="toggleSearch()" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></button>
+  <button id="settingsBtn" title="Настройки" onclick="openSettings()" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.89a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87c.26.6.86 1.11 1.55 1.11H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span class="upd-dot"></span></button>
+  <button id="refreshBtn" title="Обновить список" onclick="rescan()" aria-label="Обновить"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  <button id="newFolderBtn" class="wide" onclick="createFolderHere()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>Папка</button>
+</header>
+<div id="searchRow"><input id="searchInput" type="search" placeholder="Поиск по имени файла…" oninput="onSearch()"><button onclick="closeSearch()">✕</button></div>
+<div id="body"></div>
+<div id="fastbar" ontouchstart="fastStart(event)" ontouchmove="fastMove(event)" ontouchend="fastEnd()" ontouchcancel="fastEnd()"><div class="track"></div><div class="thumb" id="fastThumb"></div></div>
+<div id="fastBubble"></div>
+<nav id="tabs">
+  <button id="tabAll" class="active" onclick="showAll()"><span class="ic">▦</span>Все PDF</button>
+  <button id="tabFolders" onclick="showFolders()"><span class="ic">📁</span>Папки</button>
+</nav>
+<nav id="actionbar">
+  <button onclick="shareSel()">⤴ Отправить</button>
+  <button onclick="printSel()">🖨 Печать</button>
+  <button onclick="moveSel()">📁 В папку</button>
+  <button class="excl" onclick="excludeSel()">🚫 Исключить</button>
+  <button class="rest" onclick="restoreSel()">↩ Вернуть</button>
+  <button class="danger" onclick="deleteSel()">🗑 Удалить</button>
+</nav>
+<div id="sheet"></div>
+<div id="picker"><div class="box"><h3 id="pickerTitle">Перенести в папку:</h3><div id="pickerList"></div><button class="bigbtn" style="background:#eee;color:#222" onclick="closePicker()">Отмена</button></div></div>
+<div id="upd-ov"><div id="upd-box"></div></div>
+<script>
+var folders = [];
+var allFiles = [];
+var view = ''; // 'all' | 'folders' | 'folder' | 'excluded'
+var currentFolder = null;
+var moveTarget = null;
+var moveMode = 'move'; // 'move' | 'copy' — для массового переноса
+var sortKey = 'date_desc';
+var searchQuery = '';
+var selecting = false;
+var selected = {}; // path -> true
+var selKind = 'files'; // 'files' | 'folders' | 'excluded' — что сейчас выбирается
+var excludedItems = []; // [{path, name, type}] — список экрана «Исключённые»
+var returnView = 'all'; // куда вернуться с экрана «Исключённые»
+var returnFolderIdx = -1;
+var lpTimer = null;
+var lpFired = false;
+var PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtSize(b){ if(b<1024) return b+' Б'; if(b<1048576) return (b/1024).toFixed(0)+' КБ'; return (b/1048576).toFixed(1)+' МБ'; }
+function fmtDate(ms){ var d=new Date(ms); return d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
+function fullDate(ms){
+  var d = new Date(ms);
+  var months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+}
+function sortFiles(list){
+  var arr = list.slice();
+  var key = sortKey || 'date_desc';
+  if(key === 'date_desc') arr.sort(function(a,b){ return b.mtime - a.mtime; });
+  else if(key === 'date_asc') arr.sort(function(a,b){ return a.mtime - b.mtime; });
+  else if(key === 'name_asc') arr.sort(function(a,b){ return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+  else if(key === 'name_desc') arr.sort(function(a,b){ return a.name.toLowerCase() > b.name.toLowerCase() ? -1 : 1; });
+  else if(key === 'size_desc') arr.sort(function(a,b){ return b.size - a.size; });
+  else if(key === 'size_asc') arr.sort(function(a,b){ return a.size - b.size; });
+  return arr;
+}
+function visibleFiles(){
+  var list = window._files || [];
+  if(!searchQuery) return list;
+  var q = searchQuery.toLowerCase();
+  return list.filter(function(f){ return f.name.toLowerCase().indexOf(q) >= 0; });
+}
+function relPath(p){ return p.replace('/storage/emulated/0/',''); }
+function groupLabel(ms){
+  var d = new Date(ms);
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var yesterday = today - 86400000;
+  if(ms >= today) return 'Сегодня';
+  if(ms >= yesterday) return 'Вчера';
+  var months = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+}
+
+function setTabs(active){
+  document.getElementById('tabAll').className = (active==='all') ? 'active' : '';
+  document.getElementById('tabFolders').className = (active==='folders') ? 'active' : '';
+}
+function reportCanGoBack(){
+  // true — есть шаг назад внутри галереи (папка, вкладка Папки, экран Исключённых).
+  try { Android.setGalleryCanGoBack(view === 'folder' || view === 'folders' || view === 'excluded'); } catch(e) {}
+}
+function showPerm(){
+  document.getElementById('title').textContent = 'Галерея PDF';
+  document.getElementById('body').innerHTML =
+    '<div class="center">Чтобы галерея видела папки с PDF,<br>нужен доступ ко всем файлам.</div>' +
+    '<button class="bigbtn" onclick="Android.requestAllFilesAccess()">Разрешить доступ к файлам</button>' +
+    '<div class="center">Откроются настройки телефона.<br>Включите «Доступ ко всем файлам»,<br>потом вернитесь сюда.</div>';
+}
+function showLoading(){
+  document.getElementById('body').innerHTML = '<div class="center">Сканирование папок…<br>Ищу PDF по памяти телефона.</div>';
+}
+function fileCard(fl, j){
+  return '<div class="card" data-p="'+esc(fl.path)+'" onclick="cardTap('+j+')" ontouchstart="lpStart(event,'+j+')" ontouchend="lpEnd()" ontouchmove="lpEnd()" oncontextmenu="return false">' +
+    '<span class="chk">✓</span>' +
+    '<img data-thumb="'+esc(fl.path)+'" src="'+PLACEHOLDER+'" alt="">' +
+    '<div class="nm">'+esc(fl.name)+'</div>' +
+    '<div class="mt">'+fmtSize(fl.size)+' • '+fmtDate(fl.mtime)+'</div>' +
+    '<button class="dots" onclick="event.stopPropagation();fileMenu('+j+')">⋮</button></div>';
+}
+function saveState(){
+  // Экран «Исключённые» как состояние не сохраняется: при свежем
+  // запуске галерея открывается на том экране, откуда в него зашли.
+  var v = view, f = currentFolder ? currentFolder.path : '';
+  if(view === 'excluded'){
+    v = returnView;
+    f = (returnView === 'folder' && returnFolderIdx >= 0 && folders[returnFolderIdx]) ? folders[returnFolderIdx].path : '';
+  }
+  try { Android.saveGalleryState(v, f); } catch(e) {}
+}
+function rescan(){
+  showLoading();
+  Android.requestScan();
+}
+function showAll(){
+  view = 'all';
+  currentFolder = null;
+  if(selecting) exitSelect();
+  saveState();
+  setTabs('all');
+  reportCanGoBack();
+  document.getElementById('title').textContent = 'Все PDF';
+  var b = document.getElementById('body');
+  if(!allFiles.length){ b.innerHTML = '<div class="center">PDF не найдено.<br>Положите PDF в любую папку телефона.</div>'; updateFastbar(); return; }
+  window._files = sortFiles(allFiles);
+  var list = visibleFiles();
+  if(!list.length){ b.innerHTML = '<div class="center">По запросу «'+esc(searchQuery)+'» ничего не найдено.</div>'; updateFastbar(); return; }
+  window._groups = [];
+  var h = '<div class="selallrow"><button class="selall" id="selAllTop" onclick="toggleSelectAll()">Выбрать все</button></div>';
+  var lastGroup = '';
+  var gi = -1;
+  for(var j=0;j<list.length;j++){
+    var g = groupLabel(list[j].mtime);
+    if(g !== lastGroup){
+      if(lastGroup !== '') h += '</div>';
+      gi++;
+      window._groups.push({label:g, files:[j]});
+      h += '<h2 class="date"><span>'+esc(g)+'</span><button class="selall" data-g="'+gi+'" onclick="event.stopPropagation();toggleGroup('+gi+')">Выбрать все</button></h2><div class="grid">';
+      lastGroup = g;
+    } else {
+      window._groups[gi].files.push(j);
+    }
+    h += fileCard(list[j], j);
+  }
+  if(lastGroup !== '') h += '</div>';
+  b.innerHTML = h;
+  lazyThumbs();
+  updateSelUI();
+  updateFastbar();
+  restoreScroll();
+}
+// Возврат из просмотрщика: страница галереи загружается заново,
+// поэтому позицию прокрутки восстанавливаем из сохранённой.
+// Одноразово: после первого чтения мост отдаёт 0, и обычный
+// запуск или перерисовка после скана начинаются сверху.
+function restoreScroll(){
+  var y = 0;
+  try { y = Android.getGalleryScroll() || 0; } catch(e) {}
+  if(y <= 0) return;
+  setTimeout(function(){ window.scrollTo(0, y); }, 60);
+}
+function showFolders(){
+  view = 'folders';
+  currentFolder = null;
+  if(selecting) exitSelect();
+  saveState();
+  setTabs('folders');
+  reportCanGoBack();
+  document.getElementById('title').textContent = 'Папки';
+  var b = document.getElementById('body');
+  if(!folders.length){ b.innerHTML = '<div class="center">PDF не найдено.<br>Положите PDF в любую папку телефона.</div>'; return; }
+  var h = '<div class="selallrow"><button class="selall" id="selAllTop" onclick="toggleSelectAll()">Выбрать все</button></div><div class="albums">';
+  for(var i=0;i<folders.length;i++){
+    var f = folders[i];
+    h += '<div class="album" data-p="'+esc(f.path)+'" onclick="albumTap('+i+')" ontouchstart="lpAlbumStart(event,'+i+')" ontouchend="lpEnd()" ontouchmove="lpEnd()" oncontextmenu="return false">' +
+      '<span class="chk">✓</span>' +
+      '<img data-thumb="'+esc(f.cover||'')+'" src="'+PLACEHOLDER+'" alt="">' +
+      '<div class="nm">'+esc(f.name)+'</div>' +
+      '<div class="mt">'+f.count+' файл(ов) • '+fmtDate(f.latest)+'</div>' +
+      '<button class="dots" onclick="event.stopPropagation();folderMenu('+i+')">⋮</button></div>';
+  }
+  b.innerHTML = h + '</div>';
+  lazyThumbs();
+  updateSelUI();
+}
+function openFolder(i){
+  currentFolder = folders[i];
+  view = 'folder';
+  if(selecting) exitSelect();
+  saveState();
+  setTabs('folders');
+  reportCanGoBack();
+  document.getElementById('title').textContent = currentFolder.name;
+  var b = document.getElementById('body');
+  b.innerHTML = '<div class="center">Загрузка…</div>';
+  setTimeout(function(){
+    var files = JSON.parse(Android.listFiles(currentFolder.path) || '[]');
+    window._files = sortFiles(files);
+    var list = visibleFiles();
+    window._groups = [{label:currentFolder.name, files:[]}];
+    for(var k=0;k<list.length;k++){ window._groups[0].files.push(k); }
+    if(!list.length){
+      b.innerHTML = searchQuery
+        ? '<div class="center">По запросу «'+esc(searchQuery)+'» ничего не найдено.</div>'
+        : '<div class="center">В этой папке PDF нет.</div>';
+      updateFastbar();
+      return;
+    }
+    var h = '<div class="selallrow"><button class="selall" id="selAllTop" onclick="toggleSelectAll()">Выбрать все</button></div><div class="grid">';
+    for(var j=0;j<list.length;j++){ h += fileCard(list[j], j); }
+    b.innerHTML = h + '</div>';
+    lazyThumbs();
+    updateSelUI();
+    updateFastbar();
+    restoreScroll();
+  }, 30);
+}
+function openFileByIdx(j){
+  var fl = window._files && window._files[j];
+  if(!fl) return;
+  // Запомнить, где в списке был открыт файл: при возврате
+  // из просмотрщика галерея вернётся на это же место, а не в начало.
+  try { Android.saveGalleryScroll(Math.round(window.scrollY || 0)); } catch(e) {}
+  var paths = [];
+  for(var i=0;i<window._files.length;i++){ paths.push(window._files[i].path); }
+  Android.setGalleryList(JSON.stringify(paths));
+  Android.openGalleryPdf(fl.path);
+}
+
+// ---------- массовый выбор ----------
+
+function selCount(){ var n=0; for(var k in selected){ if(selected[k]) n++; } return n; }
+function selectedPaths(){ var out=[]; for(var k in selected){ if(selected[k]) out.push(k); } return out; }
+function enterSelect(kind){
+  if(kind) selKind = kind;
+  if(selecting){ syncSelKindClass(); return; }
+  selecting = true;
+  document.body.classList.add('selecting');
+  syncSelKindClass();
+  updateSelUI();
+}
+function syncSelKindClass(){
+  document.body.classList.remove('selfolders');
+  document.body.classList.remove('selexcluded');
+  if(selKind === 'folders') document.body.classList.add('selfolders');
+  if(selKind === 'excluded') document.body.classList.add('selexcluded');
+}
+function exitSelect(){
+  selecting = false;
+  selected = {};
+  selKind = 'files';
+  document.body.classList.remove('selecting');
+  document.body.classList.remove('selfolders');
+  document.body.classList.remove('selexcluded');
+  restoreTitle();
+  updateSelUI();
+}
+function restoreTitle(){
+  var t = document.getElementById('title');
+  var b = document.getElementById('backBtn');
+  if(view === 'all') t.textContent = 'Все PDF';
+  else if(view === 'folders') t.textContent = 'Папки';
+  else if(view === 'folder' && currentFolder) t.textContent = currentFolder.name;
+  else if(view === 'excluded') t.textContent = 'Исключённые';
+  else t.textContent = 'Галерея PDF';
+  b.textContent = '‹';
+}
+// Список того, что можно выбрать галочками на текущем экране:
+// файлы «Все PDF»/папки, папки на вкладке «Папки»,
+// исключённые на экране «Исключённые».
+function selectableList(){
+  if(view === 'folders') return folders;
+  if(view === 'excluded') return excludedItems;
+  return window._files || [];
+}
+function updateSelUI(){
+  var cards = document.querySelectorAll('.card[data-p]');
+  for(var i=0;i<cards.length;i++){
+    var p = cards[i].getAttribute('data-p');
+    if(selected[p]) cards[i].classList.add('sel'); else cards[i].classList.remove('sel');
+  }
+  var albums = document.querySelectorAll('.album[data-p]');
+  for(var a=0;a<albums.length;a++){
+    var ap = albums[a].getAttribute('data-p');
+    if(selected[ap]) albums[a].classList.add('sel'); else albums[a].classList.remove('sel');
+  }
+  var rows = document.querySelectorAll('.exrow[data-p]');
+  for(var r=0;r<rows.length;r++){
+    var rp = rows[r].getAttribute('data-p');
+    if(selected[rp]) rows[r].classList.add('sel'); else rows[r].classList.remove('sel');
+  }
+  var n = selCount();
+  var t = document.getElementById('title');
+  var b = document.getElementById('backBtn');
+  if(selecting){
+    t.textContent = 'Выбрано: ' + n;
+    b.textContent = '✕';
+  }
+  // Кнопка «Выбрать все» на весь текущий экран
+  var top = document.getElementById('selAllTop');
+  var sel = selectableList();
+  if(top && sel){
+    var all = sel.length > 0;
+    for(var j=0;j<sel.length;j++){ if(!selected[sel[j].path]){ all = false; break; } }
+    top.textContent = all ? 'Отменить выбор' : 'Выбрать все';
+  }
+  // Кнопки «Выбрать все» по группам дат
+  var pills = document.querySelectorAll('.selall[data-g]');
+  for(var k=0;k<pills.length;k++){
+    var g = window._groups && window._groups[+pills[k].getAttribute('data-g')];
+    if(!g) continue;
+    var allG = g.files.length > 0;
+    for(var m=0;m<g.files.length;m++){
+      var fl = window._files[g.files[m]];
+      if(!fl || !selected[fl.path]){ allG = false; break; }
+    }
+    pills[k].textContent = allG ? 'Отменить выбор' : 'Выбрать все';
+  }
+}
+function toggleSelect(path){
+  if(selected[path]) delete selected[path]; else selected[path] = true;
+  if(selCount() === 0){ exitSelect(); return; }
+  updateSelUI();
+}
+function toggleSelectAll(){
+  var sel = selectableList();
+  if(!sel || !sel.length) return;
+  enterSelect();
+  var all = true;
+  for(var j=0;j<sel.length;j++){ if(!selected[sel[j].path]){ all = false; break; } }
+  for(var k=0;k<sel.length;k++){
+    if(all) delete selected[sel[k].path];
+    else selected[sel[k].path] = true;
+  }
+  if(selCount() === 0){ exitSelect(); return; }
+  updateSelUI();
+}
+function toggleGroup(gi){
+  var g = window._groups && window._groups[gi];
+  if(!g || !g.files.length) return;
+  enterSelect();
+  var all = true;
+  for(var m=0;m<g.files.length;m++){
+    var fl = window._files[g.files[m]];
+    if(!fl || !selected[fl.path]){ all = false; break; }
+  }
+  for(var n=0;n<g.files.length;n++){
+    var f2 = window._files[g.files[n]];
+    if(!f2) continue;
+    if(all) delete selected[f2.path]; else selected[f2.path] = true;
+  }
+  if(selCount() === 0){ exitSelect(); return; }
+  updateSelUI();
+}
+function lpStart(e, j){
+  lpEnd();
+  lpTimer = setTimeout(function(){
+    lpTimer = null;
+    lpFired = true;
+    enterSelect();
+    var fl = window._files && window._files[j];
+    if(fl && !selected[fl.path]){ selected[fl.path] = true; updateSelUI(); }
+  }, 450);
+}
+function lpEnd(){
+  if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
+}
+function cardTap(j){
+  if(lpFired){ lpFired = false; return; }
+  lpEnd();
+  var fl = window._files && window._files[j];
+  if(!fl) return;
+  if(selecting){ toggleSelect(fl.path); return; }
+  openFileByIdx(j);
+}
+function lpAlbumStart(e, i){
+  lpEnd();
+  lpTimer = setTimeout(function(){
+    lpTimer = null;
+    lpFired = true;
+    enterSelect('folders');
+    var f = folders[i];
+    if(f && !selected[f.path]){ selected[f.path] = true; updateSelUI(); }
+  }, 450);
+}
+function albumTap(i){
+  if(lpFired){ lpFired = false; return; }
+  lpEnd();
+  var f = folders[i];
+  if(!f) return;
+  if(selecting){
+    if(selKind !== 'folders') return;
+    toggleSelect(f.path);
+    return;
+  }
+  openFolder(i);
+}
+function lpExStart(e, j){
+  lpEnd();
+  lpTimer = setTimeout(function(){
+    lpTimer = null;
+    lpFired = true;
+    enterSelect('excluded');
+    var it = excludedItems[j];
+    if(it && !selected[it.path]){ selected[it.path] = true; updateSelUI(); }
+  }, 450);
+}
+function exTap(j){
+  if(lpFired){ lpFired = false; return; }
+  lpEnd();
+  var it = excludedItems[j];
+  if(!it) return;
+  if(selecting){
+    if(selKind !== 'excluded') return;
+    toggleSelect(it.path);
+    return;
+  }
+  enterSelect('excluded');
+  toggleSelect(it.path);
+}
+function shareSel(){
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  Android.shareFiles(JSON.stringify(paths));
+  exitSelect();
+}
+function printSel(){
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  Android.printFiles(JSON.stringify(paths));
+  exitSelect();
+}
+function moveSel(){
+  var n = selCount();
+  if(!n) return;
+  openSheet('Выбрано: ' + n, [
+    {label:'Переместить в папку', fn:function(){ openPickerMulti('move'); }},
+    {label:'Копировать в папку', fn:function(){ openPickerMulti('copy'); }}
+  ]);
+}
+function deleteSel(){
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  if(!confirm('Удалить выбранные файлы (' + paths.length + ')?')) return;
+  var r = Android.deleteFiles(JSON.stringify(paths));
+  alert(r);
+  exitSelect();
+  Android.requestScan();
+}
+
+// ---------- исключённые ----------
+
+function excludePaths(paths){
+  var r = Android.excludePaths(JSON.stringify(paths));
+  alert(r);
+  Android.requestScan();
+}
+function excludeSel(){
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  exitSelect();
+  excludePaths(paths);
+}
+function restoreOne(j){
+  var it = excludedItems[j];
+  if(!it) return;
+  var r = Android.restorePaths(JSON.stringify([it.path]));
+  alert(r);
+  // Восстановленная папка сразу сканируется заново:
+  // новые файлы, появившиеся пока она была исключена, находятся.
+  Android.requestScan();
+}
+function restoreSel(){
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  var r = Android.restorePaths(JSON.stringify(paths));
+  alert(r);
+  exitSelect();
+  Android.requestScan();
+}
+function showExcluded(){
+  // При повторном показе (после скана) точку возврата не перезаписываем:
+  // «Назад» должен вести туда, откуда в «Исключённые» зашли впервые.
+  if(view !== 'excluded'){
+    returnView = view;
+    returnFolderIdx = (view === 'folder' && currentFolder) ? folders.indexOf(currentFolder) : -1;
+  }
+  view = 'excluded';
+  if(selecting) exitSelect();
+  saveState();
+  reportCanGoBack();
+  document.getElementById('title').textContent = 'Исключённые';
+  var b = document.getElementById('body');
+  try { excludedItems = JSON.parse(Android.getExcluded() || '[]'); } catch(e) { excludedItems = []; }
+  if(!excludedItems.length){
+    b.innerHTML = '<div class="center">Ничего не исключено.<br>Файлы и папки, которые вы исключите,<br>не будут появляться в галерее и не будут сканироваться.</div>';
+    updateFastbar();
+    return;
+  }
+  var h = '<div class="selallrow"><button class="selall" id="selAllTop" onclick="toggleSelectAll()">Выбрать все</button></div>';
+  for(var j=0;j<excludedItems.length;j++){
+    var it = excludedItems[j];
+    h += '<div class="exrow" data-p="'+esc(it.path)+'" onclick="exTap('+j+')" ontouchstart="lpExStart(event,'+j+')" ontouchend="lpEnd()" ontouchmove="lpEnd()" oncontextmenu="return false">' +
+      '<span class="chk">✓</span>' +
+      '<span class="ic">'+(it.type === 'folder' ? '📁' : '📄')+'</span>' +
+      '<span class="tx"><span class="nm">'+esc(it.name)+'</span><br><span class="pt">'+esc(relPath(it.path))+'</span></span>' +
+      '<button class="ret" onclick="event.stopPropagation();restoreOne('+j+')">Вернуть</button></div>';
+  }
+  b.innerHTML = h;
+  updateSelUI();
+  updateFastbar();
+}
+function restoreReturnView(){
+  if(returnView === 'folder' && returnFolderIdx >= 0 && folders[returnFolderIdx]) openFolder(returnFolderIdx);
+  else if(returnView === 'folders') showFolders();
+  else showAll();
+}
+
+// ---------- остальное ----------
+
+function lazyThumbs(){
+  var imgs = document.querySelectorAll('img[data-thumb]');
+  if(!('IntersectionObserver' in window)){
+    for(var i=0;i<imgs.length;i++){ var p=imgs[i].getAttribute('data-thumb'); if(p) imgs[i].src = Android.thumbFor(p); }
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){
+        var img = en.target; io.unobserve(img);
+        var p = img.getAttribute('data-thumb');
+        if(p){ var u = Android.thumbFor(p); if(u) img.src = u; }
+      }
+    });
+  });
+  for(var k=0;k<imgs.length;k++){ io.observe(imgs[k]); }
+}
+function goBack(){
+  if(selecting){ exitSelect(); return; }
+  if(view === 'folder'){ showFolders(); return; }
+  if(view === 'folders'){ showAll(); return; }
+  if(view === 'excluded'){ restoreReturnView(); return; }
+  Android.closeApp();
+}
+function createFolderHere(){
+  var parent = (view === 'folder' && currentFolder) ? currentFolder.path : '/storage/emulated/0';
+  var name = prompt('Имя новой папки:');
+  if(!name) return;
+  var r = Android.createFolder(parent, name);
+  if(r !== 'ok'){ alert(r); return; }
+  Android.requestScan();
+}
+function openSheet(title, buttons){
+  var s = document.getElementById('sheet');
+  var h = '<h3>'+esc(title)+'</h3>';
+  buttons.forEach(function(btn, i){
+    h += '<button class="'+(btn.danger?'danger':'')+'" onclick="sheetAction('+i+')">'+esc(btn.label)+'</button>';
+  });
+  h += '<button onclick="closeSheet()">Отмена</button>';
+  s.innerHTML = h; s.style.display = 'block';
+  window._sheetButtons = buttons;
+}
+function sheetAction(i){ var b = window._sheetButtons[i]; closeSheet(); if(b) b.fn(); }
+function closeSheet(){ document.getElementById('sheet').style.display = 'none'; }
+function folderMenu(i){
+  var f = folders[i];
+  var isDownload = (f.path === '/storage/emulated/0/Download');
+  var btns = [];
+  if(!isDownload){
+    btns.push({label:'Переименовать', fn:function(){
+      var n = prompt('Новое имя папки:', f.name); if(!n) return;
+      var r = Android.renameFolder(f.path, n); if(r!=='ok'){ alert(r); return; } Android.requestScan();
+    }});
+    btns.push({label:'Удалить папку', danger:true, fn:function(){
+      if(!confirm('Удалить папку «'+f.name+'» и все PDF внутри?')) return;
+      var r = Android.deleteFolder(f.path); if(r!=='ok'){ alert(r); return; } Android.requestScan();
+    }});
+  }
+  btns.push({label:'Новая папка внутри', fn:function(){
+    var n = prompt('Имя новой папки:'); if(!n) return;
+    var r = Android.createFolder(f.path, n); if(r!=='ok'){ alert(r); return; } Android.requestScan();
+  }});
+  btns.push({label:'🚫 Исключить', fn:function(){ excludePaths([f.path]); }});
+  openSheet(f.name, btns);
+}
+function fileMenu(j){
+  var fl = window._files && window._files[j];
+  if(!fl) return;
+  var path = fl.path, name = fl.name;
+  openSheet(name, [
+    {label:'🖨 Печать', fn:function(){ Android.printFiles(JSON.stringify([path])); }},
+    {label:'ⓘ Сведения', fn:function(){ showFileInfo(path); }},
+    {label:'🚫 Исключить', fn:function(){ excludePaths([path]); }},
+    {label:'Переименовать', fn:function(){
+      var n = prompt('Новое имя файла:', name); if(!n) return;
+      var r = Android.renameFile(path, n); if(r!=='ok'){ alert(r); return; } refreshCurrent();
+    }},
+    {label:'Перенести в другую папку', fn:function(){ openPicker(path); }},
+    {label:'Удалить файл', danger:true, fn:function(){
+      if(!confirm('Удалить файл «'+name+'»?')) return;
+      var r = Android.deleteFile(path); if(r!=='ok'){ alert(r); return; } refreshCurrent();
+    }}
+  ]);
+}
+function showFileInfo(path){
+  var info = {};
+  try { info = JSON.parse(Android.fileInfo(path) || '{}'); } catch(e) {}
+  if(info.error){ alert(info.error); return; }
+  var s = document.getElementById('sheet');
+  var h = '<h3>'+esc(info.name || '')+'</h3><div class="info">' +
+    '<div><span class="k">Файл: </span><span class="v">'+esc(info.name || '')+'</span></div>' +
+    '<div><span class="k">Размер: </span><span class="v">'+fmtSize(info.size || 0)+'</span></div>' +
+    '<div><span class="k">Дата: </span><span class="v">'+fullDate(info.mtime || 0)+' • '+fmtDate(info.mtime || 0).split(' ')[1]+'</span></div>' +
+    '<div><span class="k">Страниц: </span><span class="v">'+(info.pages || 0)+'</span></div>' +
+    (info.widthMm ? '<div><span class="k">Размер страницы: </span><span class="v">'+info.widthMm+' × '+info.heightMm+' мм</span></div>' : '') +
+    '<div><span class="k">Расположение: </span><span class="v">'+esc(relPath(info.path || path))+'</span></div>' +
+    '</div>';
+  h += '<button onclick="closeSheet()">Закрыть</button>';
+  s.innerHTML = h; s.style.display = 'block';
+}
+function refreshCurrent(){
+  if(view === 'folder' && currentFolder){
+    var idx = -1;
+    for(var i=0;i<folders.length;i++){ if(folders[i].path === currentFolder.path){ idx = i; break; } }
+    if(idx >= 0){ openFolder(idx); } else { showFolders(); }
+  } else { Android.requestScan(); }
+}
+
+// ---------- тема, сортировка, поиск, быстрая прокрутка ----------
+
+function applyTheme(){
+  var t = 'light';
+  try { t = Android.getSetting('theme', 'light'); } catch(e) {}
+  if(t === 'dark') document.body.classList.add('dark');
+  else document.body.classList.remove('dark');
+}
+function openSettings(){
+  var theme = 'light';
+  try { theme = Android.getSetting('theme', 'light'); } catch(e) {}
+  var cur = sortKey;
+  var sortNames = {
+    date_desc:'По дате: сначала новые',
+    date_asc:'По дате: сначала старые',
+    name_asc:'По имени: А → Я',
+    name_desc:'По имени: Я → А',
+    size_desc:'По размеру: сначала большие',
+    size_asc:'По размеру: сначала маленькие'
+  };
+  var btns = [
+    {label:updSettingsLabel(), fn:function(){ updOpen(); }},
+    {label:'🚫 Исключённые', fn:function(){ showExcluded(); }},
+    {label:(theme === 'dark' ? '● ' : '○ ') + 'Тёмная тема', fn:function(){ Android.setSetting('theme', 'dark'); applyTheme(); }},
+    {label:(theme === 'light' ? '● ' : '○ ') + 'Светлая тема', fn:function(){ Android.setSetting('theme', 'light'); applyTheme(); }}
+  ];
+  ['date_desc','date_asc','name_asc','name_desc','size_desc','size_asc'].forEach(function(k){
+    btns.push({label:(cur === k ? '● ' : '○ ') + 'Сортировка: ' + sortNames[k], fn:function(){
+      sortKey = k; try { Android.setSetting('sort', k); } catch(e) {}
+      if(view === 'all') showAll();
+      else if(view === 'folder' && currentFolder) openFolder(folders.indexOf(currentFolder));
+      else if(view === 'folders') showFolders();
+    }});
+  });
+  openSheet('Настройки', btns);
+}
+function toggleSearch(){
+  var row = document.getElementById('searchRow');
+  if(row.className.indexOf('on') >= 0){ closeSearch(); return; }
+  row.className = 'on';
+  document.getElementById('searchInput').focus();
+}
+function closeSearch(){
+  document.getElementById('searchRow').className = '';
+  document.getElementById('searchInput').value = '';
+  searchQuery = '';
+  if(view === 'all') showAll();
+  else if(view === 'folder' && currentFolder){
+    var idx = folders.indexOf(currentFolder);
+    if(idx >= 0) openFolder(idx);
+  }
+}
+function onSearch(){
+  searchQuery = document.getElementById('searchInput').value || '';
+  if(view === 'all') showAll();
+  else if(view === 'folder' && currentFolder){
+    var idx = folders.indexOf(currentFolder);
+    if(idx >= 0) openFolder(idx);
+  }
+}
+function scrollFraction(){
+  var max = document.documentElement.scrollHeight - window.innerHeight;
+  if(max <= 0) return 0;
+  return Math.min(1, Math.max(0, window.scrollY / max));
+}
+function dateAtFraction(f){
+  var list = window._files || [];
+  if(!list.length) return '';
+  var idx = Math.min(list.length - 1, Math.floor(f * list.length));
+  return fullDate(list[idx].mtime);
+}
+function updateFastbar(){
+  var bar = document.getElementById('fastbar');
+  var thumb = document.getElementById('fastThumb');
+  var show = (view === 'all' || view === 'folder')
+    && (window._files && window._files.length > 3)
+    && (document.documentElement.scrollHeight > window.innerHeight * 1.2);
+  bar.style.display = show ? 'block' : 'none';
+  if(!show) return;
+  var frac = scrollFraction();
+  var h = bar.clientHeight || 400;
+  var th = Math.max(28, h * window.innerHeight / document.documentElement.scrollHeight);
+  thumb.style.height = th + 'px';
+  thumb.style.top = (frac * (h - th)) + 'px';
+}
+function fastJump(clientY){
+  var bar = document.getElementById('fastbar');
+  var r = bar.getBoundingClientRect();
+  var f = Math.min(1, Math.max(0, (clientY - r.top) / r.height));
+  var max = document.documentElement.scrollHeight - window.innerHeight;
+  window.scrollTo(0, f * max);
+  var bub = document.getElementById('fastBubble');
+  bub.textContent = dateAtFraction(f);
+  bub.style.display = 'block';
+  updateFastbar();
+}
+function fastStart(e){
+  e.preventDefault();
+  fastJump(e.touches[0].clientY);
+}
+function fastMove(e){
+  e.preventDefault();
+  fastJump(e.touches[0].clientY);
+}
+function fastEnd(){
+  document.getElementById('fastBubble').style.display = 'none';
+}
+window.addEventListener('scroll', function(){ updateFastbar(); });
+function openPicker(path){
+  moveTarget = path;
+  document.getElementById('pickerTitle').textContent = 'Перенести в папку:';
+  var h = '';
+  for(var i=0;i<folders.length;i++){
+    h += '<div class="row" onclick="doMove('+i+')"><div class="ic">📁</div><div class="tx"><div class="nm">'+esc(folders[i].name)+'</div><div class="mt">'+esc(relPath(folders[i].path))+'</div></div></div>';
+  }
+  document.getElementById('pickerList').innerHTML = h;
+  document.getElementById('picker').style.display = 'block';
+}
+function openPickerMulti(mode){
+  moveMode = mode;
+  document.getElementById('pickerTitle').textContent = (mode === 'copy' ? 'Скопировать в папку:' : 'Перенести в папку:');
+  var h = '';
+  for(var i=0;i<folders.length;i++){
+    h += '<div class="row" onclick="doMoveMulti('+i+')"><div class="ic">📁</div><div class="tx"><div class="nm">'+esc(folders[i].name)+'</div><div class="mt">'+esc(relPath(folders[i].path))+'</div></div></div>';
+  }
+  document.getElementById('pickerList').innerHTML = h;
+  document.getElementById('picker').style.display = 'block';
+}
+function closePicker(){ document.getElementById('picker').style.display = 'none'; }
+function doMove(i){
+  closePicker();
+  var r = Android.moveFile(moveTarget, folders[i].path);
+  if(r !== 'ok'){ alert(r); return; }
+  refreshCurrent();
+}
+function doMoveMulti(i){
+  closePicker();
+  var paths = selectedPaths();
+  if(!paths.length) return;
+  var r = (moveMode === 'copy')
+    ? Android.copyFiles(JSON.stringify(paths), folders[i].path)
+    : Android.moveFiles(JSON.stringify(paths), folders[i].path);
+  alert(r);
+  exitSelect();
+  Android.requestScan();
+}
+window.__onScan = function(data){
+  folders = (data && data.folders) || [];
+  allFiles = (data && data.files) || [];
+  if(view === 'folder' && currentFolder){
+    var idx = -1;
+    for(var i=0;i<folders.length;i++){ if(folders[i].path === currentFolder.path){ idx = i; break; } }
+    if(idx >= 0){ openFolder(idx); } else { showFolders(); }
+  } else if(view === 'folders'){ showFolders(); }
+  else if(view === 'all'){ showAll(); }
+  else if(view === 'excluded'){ showExcluded(); }
+  else {
+    // Свежая загрузка страницы: вернуться туда, где были
+    // (папка, вкладка «Папки» или «Все PDF»).
+    var st = {};
+    try { st = JSON.parse(Android.getGalleryState() || '{}'); } catch(e) {}
+    if(st.view === 'folder' && st.folder){
+      var fi = -1;
+      for(var k=0;k<folders.length;k++){ if(folders[k].path === st.folder){ fi = k; break; } }
+      if(fi >= 0){ openFolder(fi); } else { showFolders(); }
+    } else if(st.view === 'folders'){ showFolders(); }
+    else { showAll(); }
+  }
+};
+window.__onFolders = window.__onScan;
+// ---------- обновления из GitHub Releases ----------
+// Номер версии не занимает место в шапке: он показан первым пунктом
+// в настройках (шестерёнка), а когда обновление найдено, на самой
+// шестерёнке появляется зелёная точка. Проверка — автоматически
+// при запуске и вручную из настроек.
+var updInstalled = null, updCandidate = null, updStatus = 'idle', updProgress = null, updError = '';
+function updCmpVer(a,b){
+  var pa = String(a).split('.'), pb = String(b).split('.');
+  var len = Math.max(pa.length, pb.length);
+  for(var i=0;i<len;i++){
+    var va = i<pa.length ? parseInt(pa[i],10)||0 : 0;
+    var vb = i<pb.length ? parseInt(pb[i],10)||0 : 0;
+    if(va !== vb) return va<vb ? -1 : 1;
+  }
+  return 0;
+}
+function updIsNewer(cand, inst){ return updCmpVer(cand, inst) > 0; }
+function updLoadInstalled(){
+  try { if(window.Android && Android.updVersion) updInstalled = JSON.parse(Android.updVersion()); } catch(e) {}
+}
+function updHasUpdate(){
+  return !!(updCandidate && updInstalled && updIsNewer(updCandidate.version, updInstalled.name));
+}
+function updRefreshDot(){
+  if(updHasUpdate()) document.body.classList.add('has-update');
+  else document.body.classList.remove('has-update');
+}
+function updSettingsLabel(){
+  updLoadInstalled();
+  var v = (updInstalled && updInstalled.name) ? updInstalled.name : '?';
+  if(updHasUpdate()) return '🔄 Доступна версия ' + updCandidate.version + ' (установлена ' + v + ')';
+  return '🔄 Обновления • версия ' + v;
+}
+function updClose(){
+  document.getElementById('upd-ov').style.display = 'none';
+  if(updStatus === 'downloading') updStatus = 'idle';
+}
+function updRender(){
+  var box = document.getElementById('upd-box');
+  if(!box) return;
+  var inst = (updInstalled && updInstalled.name) ? esc(updInstalled.name) : 'неизвестна';
+  var h = '<div class="upd-wrap"><button id="upd-x" onclick="updClose()">×</button>' +
+    '<h3>Обновления программы</h3>' +
+    '<p class="muted">Установлена версия: <b>' + inst + '</b></p>';
+  if(updStatus === 'checking'){
+    h += '<p>Проверка обновлений…</p>';
+  } else if(updStatus === 'current'){
+    h += '<p>У вас актуальная версия.</p>';
+  } else if(updStatus === 'available' && updCandidate){
+    h += '<p>Доступна новая версия: <b>' + esc(updCandidate.version) + '</b>' +
+      (updCandidate.size ? '<br><span class="muted">Размер: ' + fmtSize(updCandidate.size) + '</span>' : '') + '</p>' +
+      '<button class="upd-main" onclick="updStartDownload()">Обновить</button>' +
+      '<button class="upd-alt" onclick="updClose()">Позже</button>';
+  } else if(updStatus === 'downloading'){
+    var p = updProgress || {done:0,total:0,kbps:0};
+    var pct = p.total > 0 ? Math.floor(p.done*100/p.total) : 0;
+    h += '<p>Скачивание обновления…</p><div id="upd-barwrap"><div id="upd-bar" style="width:' + pct + '%"></div></div>' +
+      '<p class="muted" id="upd-ptxt">' + fmtSize(p.done) + (p.total ? ' из ' + fmtSize(p.total) + ' • ' + pct + '%' : '') + '</p>';
+  } else if(updStatus === 'downloaded'){
+    h += '<p>Обновление скачано' + (updCandidate ? ' — версия ' + esc(updCandidate.version) : '') + '. Установить его?</p>' +
+      '<button class="upd-main" onclick="updDoInstall()">Установить</button>' +
+      '<button class="upd-alt" onclick="updClose()">Позже</button>';
+  } else if(updStatus === 'installing'){
+    h += '<p>Открываю установщик… Если установка не началась, разрешите установку из неизвестных источников для «PDF Читателя» в настройках телефона.</p>';
+  } else if(updStatus === 'error'){
+    h += '<p style="color:#dc2626">' + esc(updError) + '</p>' +
+      '<button class="upd-main" onclick="updOpen()">Повторить проверку</button>';
+  }
+  h += '<p class="muted" style="margin-top:14px;font-size:13px">Автоматическая проверка — при запуске программы. Вручную — в настройках, первый пункт.</p></div>';
+  box.innerHTML = h;
+}
+function updShow(status, text){
+  updStatus = status;
+  if(text) updError = text;
+  document.getElementById('upd-ov').style.display = 'flex';
+  updRender();
+}
+function updOpen(){
+  updLoadInstalled();
+  updShow('checking');
+  try { Android.updCheck(); }
+  catch(e){ updShow('error', 'Не удалось начать проверку.'); }
+}
+window.__updCheckResult = function(res, auto){
+  updLoadInstalled();
+  if(res && res.ok){
+    updCandidate = res;
+    updRefreshDot();
+    if(updHasUpdate()){
+      if(auto || updStatus === 'checking') updShow('available');
+    } else if(!auto){
+      updShow('current');
+    }
+    return;
+  }
+  if(!auto) updShow('error', (res && res.error) || 'Не удалось проверить обновления.');
+};
+function updStartDownload(){
+  if(updStatus === 'downloading' || !updCandidate) return;
+  updProgress = {done:0, total:updCandidate.size || 0, kbps:0};
+  updShow('downloading');
+  try { Android.updDownload(updCandidate.href); }
+  catch(e){ updShow('error', 'Не удалось начать скачивание.'); }
+}
+window.__updProgress = function(done, total, kbps){
+  if(updStatus !== 'downloading') return;
+  updProgress = {done:done, total:total, kbps:kbps};
+  var bar = document.getElementById('upd-bar');
+  var txt = document.getElementById('upd-ptxt');
+  var pct = total > 0 ? Math.floor(done*100/total) : 0;
+  if(bar && total > 0) bar.style.width = pct + '%';
+  if(txt) txt.textContent = fmtSize(done) + (total ? ' из ' + fmtSize(total) + ' • ' + pct + '%' : '');
+};
+window.__updDownloadDone = function(res){
+  if(!res || !res.ok){ updShow('error', (res && res.error) || 'Не удалось скачать обновление.'); return; }
+  if(updCandidate && res.versionName) updCandidate.version = res.versionName;
+  updShow('downloaded');
+};
+function updDoInstall(){
+  if(updStatus === 'installing') return;
+  updShow('installing');
+  try { Android.updInstall(); }
+  catch(e){ updShow('error', 'Не удалось начать установку.'); }
+}
+function updInit(){
+  updLoadInstalled();
+  setTimeout(function(){
+    try { if(window.Android && Android.updAutoCheck) Android.updAutoCheck(); } catch(e) {}
+  }, 1500);
+}
+document.getElementById('upd-ov').addEventListener('click', function(e){
+  if(e.target === this) updClose();
+});
+
+(function init(){
+  if(!window.Android) return;
+  try { sortKey = Android.getSetting('sort', 'date_desc') || 'date_desc'; } catch(e) {}
+  applyTheme();
+  updInit();
+  if(!Android.hasAllFilesAccess()){ showPerm(); return; }
+  // Скан — только при первом запуске: дальше берём сохранённый список,
+  // он мгновенный. Свежий скан — кнопкой ⟳ или после изменений папок.
+  var cached = '';
+  try { cached = Android.getScanCache() || ''; } catch(e) {}
+  if(cached){
+    try { window.__onScan(JSON.parse(cached)); return; } catch(e) {}
+  }
+  showLoading();
+  Android.requestScan();
+})();
+</script>
+</body></html>

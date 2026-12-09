@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PdfReader" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FFFFFF</item>
+        <!-- Программа всегда на весь экран: строка состояния телефона
+             (время, батарея) не занимает место экрана. -->
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
